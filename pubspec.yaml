@@ -38,6 +38,7 @@ dependencies:
   animations: ^3.0.0
   lottie: ^3.8.2
   rive: 0.13.20
+  firebase_core: ^5.2.0
 
 dev_dependencies:
   flutter_test:

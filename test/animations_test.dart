@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_lab13/demos/animated_list_demo.dart';
 import 'package:flutter_lab13/demos/explicit_demo.dart';
+import 'package:flutter_lab13/demos/hero_demo.dart';
 import 'package:flutter_lab13/demos/implicit_demo.dart';
+import 'package:flutter_lab13/demos/shopping_list_demo.dart';
 import 'package:flutter_lab13/demos/staggered_demo.dart';
 
-/// Every demo is a Scaffold, so it needs a MaterialApp around it.
 Widget wrap(Widget child) => MaterialApp(home: child);
 
 void main() {
@@ -17,7 +19,7 @@ void main() {
       expect(tester.getSize(box).width, 100);
 
       await tester.tap(find.byType(FloatingActionButton));
-      await tester.pump();
+      await tester.pump(); // first frame: the animation starts here
       await tester.pump(const Duration(milliseconds: 300));
 
       final mid = tester.getSize(box).width;
@@ -60,7 +62,7 @@ void main() {
       await tester.pumpWidget(wrap(const ExplicitDemo()));
       await tester.tap(find.text('Forward'));
       await tester.pump(); // first frame: the controller starts here
-      await tester.pump(const Duration(seconds: 1)); // half of 2 s
+      await tester.pump(const Duration(seconds: 1));
       expect(find.text('50 %'), findsOneWidget);
     });
 
@@ -72,6 +74,52 @@ void main() {
         tester.getSize(find.byKey(const ValueKey('stagger-box'))).width,
         200,
       );
+    });
+  });
+
+  // ───────────── Part 4 · Hero and lists ─────────────
+  group('Part 4 · motion', () {
+    testWidgets('AnimatedList adds Item 4, then removes it', (tester) async {
+      await tester.pumpWidget(wrap(const AnimatedListDemo()));
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pump(); // FIX: first frame starts the insert animation
+      await tester.pump(const Duration(milliseconds: 150)); // half of 300 ms
+      expect(find.text('Item 4'), findsOneWidget);
+
+      // Let the insert finish so the row has full height and the tap hits it
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+        of: find.widgetWithText(ListTile, 'Item 4'),
+        matching: find.byIcon(Icons.delete),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Item 4'), findsNothing);
+    });
+
+    testWidgets('Hero: tapping the first box opens box-0', (tester) async {
+      await tester.pumpWidget(wrap(const HeroDemo()));
+      await tester.tap(find.byType(Hero).first);
+      await tester.pumpAndSettle(); // waits for the whole flight
+      expect(find.text('box-0'), findsOneWidget);
+    });
+
+    testWidgets('Shopping list: add, count, clear all', (tester) async {
+      await tester.pumpWidget(wrap(const ShoppingListDemo()));
+      expect(find.text('3 items'), findsOneWidget);
+      expect(find.text('Your list is empty. Add something above.'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'Coffee');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Coffee'), findsOneWidget);
+      expect(find.text('4 items'), findsOneWidget);
+
+      await tester.tap(find.text('Clear all'));
+      await tester.pump(const Duration(seconds: 1)); // 4 removals x 80 ms fit in 1 s
+      await tester.pumpAndSettle();
+      expect(find.text('Coffee'), findsNothing);
+      expect(find.text('Your list is empty. Add something above.'), findsOneWidget);
     });
   });
 }

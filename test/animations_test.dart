@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_lab13/demos/animated_list_demo.dart';
+import 'package:flutter_lab13/demos/custom_demo.dart';
 import 'package:flutter_lab13/demos/explicit_demo.dart';
 import 'package:flutter_lab13/demos/hero_demo.dart';
 import 'package:flutter_lab13/demos/implicit_demo.dart';
 import 'package:flutter_lab13/demos/shopping_list_demo.dart';
 import 'package:flutter_lab13/demos/staggered_demo.dart';
+import 'package:flutter_lab13/widgets/ring_painter.dart';
+import 'package:flutter_lab13/widgets/wave_painter.dart';
 
+/// Every demo is a Scaffold, so it needs a MaterialApp around it.
 Widget wrap(Widget child) => MaterialApp(home: child);
 
 void main() {
@@ -83,12 +87,11 @@ void main() {
       await tester.pumpWidget(wrap(const AnimatedListDemo()));
 
       await tester.tap(find.byType(FloatingActionButton));
-      await tester.pump(); // FIX: first frame starts the insert animation
+      await tester.pump(); // first frame starts the insert animation
       await tester.pump(const Duration(milliseconds: 150)); // half of 300 ms
       expect(find.text('Item 4'), findsOneWidget);
 
-      // Let the insert finish so the row has full height and the tap hits it
-      await tester.pumpAndSettle();
+      await tester.pumpAndSettle(); // full height, so the tap hits the button
       await tester.tap(find.descendant(
         of: find.widgetWithText(ListTile, 'Item 4'),
         matching: find.byIcon(Icons.delete),
@@ -120,6 +123,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Coffee'), findsNothing);
       expect(find.text('Your list is empty. Add something above.'), findsOneWidget);
+    });
+  });
+
+  // ───────────── Part 5 · custom painters ─────────────
+  group('Part 5 · custom', () {
+    // Unit test: plain Dart, no widgets, no screen
+    test('RingPainter repaints only when progress changes', () {
+      // newPainter.shouldRepaint(oldPainter)
+      expect(const RingPainter(0.5).shouldRepaint(const RingPainter(0.5)), isFalse);
+      expect(const RingPainter(0.5).shouldRepaint(const RingPainter(0.75)), isTrue);
+    });
+
+    // Widget test: the screen runs for 1 s without errors and uses WavePainter
+    testWidgets('CustomDemo runs 1 s and paints a WavePainter', (tester) async {
+      await tester.pumpWidget(wrap(const CustomDemo()));
+      await tester.pump(const Duration(seconds: 1)); // NOT pumpAndSettle
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byWidgetPredicate((w) => w is CustomPaint && w.painter is WavePainter),
+        findsOneWidget,
+      );
     });
   });
 }
